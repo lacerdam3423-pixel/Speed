@@ -1,0 +1,122 @@
+-- LocalScript ATUALIZADO (coloque em StarterPlayer > StarterPlayerScripts)
+-- Totalmente editável no topo! Tudo que você precisa mudar está aqui.
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+-- ==================== CONFIGURAÇÕES EDITÁVEIS ====================
+local TOOL_NAME = "Speed Tool"          -- Nome do item que aparece no inventário
+local SPEED = 30                         -- Velocidade quando [ON]
+local NORMAL_SPEED = 16.839                  -- Velocidade normal (padrão Roblox)
+local DEFAULT_ON_EQUIP = true            -- true = já começa com speed 30 ao equipar | false = começa OFF
+-- ================================================================
+
+-- Função para criar o Tool com o sistema de toggle
+local function createSpeedTool()
+	local tool = Instance.new("Tool")
+	tool.Name = TOOL_NAME
+	tool.RequiresHandle = false
+	tool.CanBeDropped = false
+
+	-- LocalScript dentro do Tool (responsável pelo toggle)
+	local toggleScript = Instance.new("LocalScript")
+	toggleScript.Name = "SpeedToggleController"
+
+	toggleScript.Source = [[
+		local tool = script.Parent
+		local SPEED = ]] .. SPEED .. [[
+		local NORMAL_SPEED = ]] .. NORMAL_SPEED .. [[
+		local DEFAULT_ON_EQUIP = ]] .. tostring(DEFAULT_ON_EQUIP) .. [[
+
+		local Players = game:GetService("Players")
+		local StarterGui = game:GetService("StarterGui")
+		local player = Players.LocalPlayer
+
+		local toggledOn = false
+
+		local function setSpeed(value)
+			local character = tool.Parent
+			if character and character:FindFirstChild("Humanoid") then
+				character.Humanoid.WalkSpeed = value
+			end
+		end
+
+		-- Quando equipar o tool
+		tool.Equipped:Connect(function()
+			toggledOn = DEFAULT_ON_EQUIP
+			local initialSpeed = toggledOn and SPEED or NORMAL_SPEED
+			setSpeed(initialSpeed)
+
+			local status = toggledOn and "ON" or "OFF"
+			StarterGui:SetCore("ChatMakeSystemMessage", {
+				Text = "Speed Tool [" .. status .. "]",
+				Color = toggledOn and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0),
+				Font = Enum.Font.SourceSansBold
+			})
+		end)
+
+		-- Clique do mouse (Activated) = alterna ON / OFF
+		tool.Activated:Connect(function()
+			toggledOn = not toggledOn
+			
+			local newSpeed = toggledOn and SPEED or NORMAL_SPEED
+			setSpeed(newSpeed)
+
+			local status = toggledOn and "ON" or "OFF"
+			StarterGui:SetCore("ChatMakeSystemMessage", {
+				Text = "Speed Tool [" .. status .. "]",
+				Color = toggledOn and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0),
+				Font = Enum.Font.SourceSansBold
+			})
+		end)
+
+		-- Quando desequipar o tool → volta para velocidade normal
+		tool.Unequipped:Connect(function()
+			toggledOn = false
+			setSpeed(NORMAL_SPEED)
+		end)
+	]]
+
+	toggleScript.Parent = tool
+	return tool
+end
+
+-- Função para dar o tool ao jogador e equipar automaticamente
+local function giveAndEquipTool()
+	local backpack = player:WaitForChild("Backpack")
+	local character = player.Character or player.CharacterAdded:Wait()
+
+	-- Remove ferramentas antigas para evitar duplicatas
+	for _, item in ipairs(backpack:GetChildren()) do
+		if item.Name == TOOL_NAME and item:IsA("Tool") then
+			item:Destroy()
+		end
+	end
+	if character then
+		for _, item in ipairs(character:GetChildren()) do
+			if item.Name == TOOL_NAME and item:IsA("Tool") then
+				item:Destroy()
+			end
+		end
+	end
+
+	-- Cria e dá o novo tool
+	local speedTool = createSpeedTool()
+	speedTool.Parent = backpack
+
+	-- Pequeno delay e equipa automaticamente
+	task.wait(0.5)
+	if character and character:FindFirstChild("Humanoid") then
+		character.Humanoid:EquipTool(speedTool)
+	end
+end
+
+-- Executa agora e toda vez que o jogador respawna (morre)
+giveAndEquipTool()
+
+player.CharacterAdded:Connect(function()
+	task.wait(1)
+	giveAndEquipTool()
+end)
+
+print("✅ Speed Tool com toggle [ON/OFF] carregado! (Clique com o tool equipado para alternar)")
