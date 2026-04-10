@@ -1,24 +1,24 @@
 -- LocalScript ATUALIZADO (coloque em StarterPlayer > StarterPlayerScripts)
--- Totalmente editável no topo! Tudo que você precisa mudar está aqui.
+-- Totalmente editável no topo!
 
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
 -- ==================== CONFIGURAÇÕES EDITÁVEIS ====================
-local TOOL_NAME = "Speed Tool"          -- Nome do item que aparece no inventário
+local TOOL_NAME = "Speed Tool"          -- Nome que aparece no inventário
 local SPEED = 30                         -- Velocidade quando [ON]
-local NORMAL_SPEED = 16.839                  -- Velocidade normal (padrão Roblox)
-local DEFAULT_ON_EQUIP = true            -- true = já começa com speed 30 ao equipar | false = começa OFF
+local NORMAL_SPEED = 16                  -- Velocidade normal (padrão Roblox)
+local DEFAULT_ON_EQUIP = false           -- true = começa ligado ao equipar | false = começa desligado (recomendado agora)
 -- ================================================================
 
--- Função para criar o Tool com o sistema de toggle
+-- Função para criar o Tool com toggle ON/OFF
 local function createSpeedTool()
 	local tool = Instance.new("Tool")
 	tool.Name = TOOL_NAME
 	tool.RequiresHandle = false
 	tool.CanBeDropped = false
 
-	-- LocalScript dentro do Tool (responsável pelo toggle)
+	-- LocalScript que controla o toggle
 	local toggleScript = Instance.new("LocalScript")
 	toggleScript.Name = "SpeedToggleController"
 
@@ -41,7 +41,7 @@ local function createSpeedTool()
 			end
 		end
 
-		-- Quando equipar o tool
+		-- Quando o jogador EQUIPA o tool
 		tool.Equipped:Connect(function()
 			toggledOn = DEFAULT_ON_EQUIP
 			local initialSpeed = toggledOn and SPEED or NORMAL_SPEED
@@ -55,7 +55,7 @@ local function createSpeedTool()
 			})
 		end)
 
-		-- Clique do mouse (Activated) = alterna ON / OFF
+		-- Clique esquerdo do mouse = alterna ON / OFF
 		tool.Activated:Connect(function()
 			toggledOn = not toggledOn
 			
@@ -70,7 +70,7 @@ local function createSpeedTool()
 			})
 		end)
 
-		-- Quando desequipar o tool → volta para velocidade normal
+		-- Quando DESEQUIPA o tool → volta velocidade normal
 		tool.Unequipped:Connect(function()
 			toggledOn = false
 			setSpeed(NORMAL_SPEED)
@@ -81,42 +81,32 @@ local function createSpeedTool()
 	return tool
 end
 
--- Função para dar o tool ao jogador e equipar automaticamente
-local function giveAndEquipTool()
+-- Função para colocar o tool no Backpack (sem auto-equip)
+local function giveToolToBackpack()
 	local backpack = player:WaitForChild("Backpack")
-	local character = player.Character or player.CharacterAdded:Wait()
 
-	-- Remove ferramentas antigas para evitar duplicatas
+	-- Remove duplicatas antigas (se existir)
 	for _, item in ipairs(backpack:GetChildren()) do
 		if item.Name == TOOL_NAME and item:IsA("Tool") then
 			item:Destroy()
 		end
 	end
-	if character then
-		for _, item in ipairs(character:GetChildren()) do
-			if item.Name == TOOL_NAME and item:IsA("Tool") then
-				item:Destroy()
-			end
-		end
-	end
 
-	-- Cria e dá o novo tool
+	-- Cria e coloca no Backpack (sem equipar automaticamente)
 	local speedTool = createSpeedTool()
 	speedTool.Parent = backpack
-
-	-- Pequeno delay e equipa automaticamente
-	task.wait(0.5)
-	if character and character:FindFirstChild("Humanoid") then
-		character.Humanoid:EquipTool(speedTool)
-	end
 end
 
--- Executa agora e toda vez que o jogador respawna (morre)
-giveAndEquipTool()
+-- Dá o tool uma vez quando o jogador entra
+giveToolToBackpack()
 
+-- Toda vez que respawna (morre), verifica se o tool ainda está no Backpack
+-- Se não estiver, recria (mas normalmente fica lá para sempre)
 player.CharacterAdded:Connect(function()
-	task.wait(1)
-	giveAndEquipTool()
+	task.wait(1)  -- Espera o character carregar
+	giveToolToBackpack()
 end)
 
-print("✅ Speed Tool com toggle [ON/OFF] carregado! (Clique com o tool equipado para alternar)")
+print("✅ Speed Tool carregado! (Sem auto-equip)")
+print("   → Pegue na mão manualmente")
+print("   → Clique esquerdo com o tool equipado para alternar [ON] / [OFF]")
